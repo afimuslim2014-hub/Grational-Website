@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grational Block Tutorial</title>
+  <style>
+    :root { --ink:#172a43; --muted:#66758a; --line:#dfe7f3; --blue:#3268dc; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; background:#edf3fb; }
+    main { max-width:1100px; margin:auto; padding:24px 18px 48px; }
+    a { color:#214cc2; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    h1 { margin:20px 0 8px; color:#112d60; }
+    h2 { margin:28px 0 12px; color:#112d60; }
+    .intro, .block-card { border:1px solid var(--line); border-radius:14px; background:#fff; padding:18px; }
+    .intro { color:#536780; }
+    .search { width:100%; margin:18px 0; padding:12px; border:1px solid var(--line); border-radius:10px; font:inherit; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; }
+    .block-card h3 { margin:0 0 8px; }
+    .block-card p { margin:8px 0; color:#536780; font-size:.92rem; }
+    .badge { display:inline-block; padding:3px 8px; border-radius:999px; background:#eafaf0; color:#1d6f3c; font-size:.75rem; font-weight:800; }
+    .badge.planned { color:#785117; background:#fff4df; }
+    .tip { padding:14px 16px; border-left:4px solid var(--blue); border-radius:10px; background:#edf4ff; }
+    .compat { color:#29445f!important; font-size:.82rem!important; }
+    footer { margin-top:32px; border-top:1px solid var(--line); padding-top:16px; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="./editor.html">← Back to video editor</a>
+      <a href="./rule.html">Terms and Community Guidelines</a>
+    </header>
+    <h1>Block guide</h1>
+    <p class="intro">
+      Connect blocks by clicking an output dot, then another block’s input dot.
+      An If block has separate true and false outputs. Every block can be wired,
+      but preview currently executes only the blocks marked “Works in preview”;
+      the others are interface placeholders and do not yet apply video effects.
+    </p>
+    <div class="tip"><strong>Suggested starter chain:</strong> Video clip → Wait → VCA. Add If for a simple branch, or Loop to replay the next video clip.</div>
+    <input id="search" class="search" type="search" placeholder="Search blocks, compatibility, or suggestions">
+    <section>
+      <h2>Standard blocks · 20</h2>
+      <div id="standardList" class="grid"></div>
+    </section>
+    <section>
+      <h2>Special blocks · 10</h2>
+      <div id="specialList" class="grid"></div>
+    </section>
+    <footer>
+      <a href="./index.html#account">Sign up or log in</a> ·
+      <a href="./rule.html">Grational Terms and Community Guidelines</a>
+    </footer>
+  </main>
+  <script src="./tutorial.js"></script>
+</body>
+</html>

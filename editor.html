@@ -14,9 +14,11 @@
     .project-name:focus { outline:0; border-bottom-color:#93acf0; }
     .btn { border:0; border-radius:9px; padding:10px 14px; font-weight:800; cursor:pointer; background:#fff; color:#173d89; border:1px solid var(--line); }
     .btn.primary { background:#3268dc; color:#fff; border-color:#3268dc; }
-    .layout { display:grid; grid-template-columns:230px 1fr 280px; height:calc(100vh - 64px); }
+    .layout { display:grid; grid-template-columns:minmax(0,1fr) 280px; height:calc(100vh - 64px); }
     .palette, .inspector { background:#fff; border-right:1px solid var(--line); overflow:auto; }
     .inspector { border-right:0; border-left:1px solid var(--line); padding:14px; }
+    .palette { position:fixed; z-index:12; left:0; top:64px; bottom:0; width:min(320px,88vw); transform:translateX(-105%); transition:transform .2s ease; box-shadow:0 12px 35px #10274635; }
+    .palette.open { transform:translateX(0); }
     .palette h3, .inspector h3 { margin:16px 12px 8px; font-size:.78rem; letter-spacing:.11em; text-transform:uppercase; color:var(--muted); }
     .palette-list { display:grid; grid-template-columns:1fr 1fr; gap:7px; padding:8px 12px; }
     .block { min-height:58px; border:1px solid var(--line); border-radius:10px; background:#f8fbff; color:#29445f; font-size:.76rem; font-weight:800; cursor:pointer; }
@@ -27,12 +29,21 @@
     #previewVideo { width:min(78%,720px); max-height:88%; border-radius:10px; background:#090d14; }
     #previewStatus { position:absolute; left:16px; bottom:12px; color:#fff; font-size:.82rem; background:#0008; padding:6px 9px; border-radius:7px; }
     .canvas { position:relative; background:linear-gradient(#edf3fb 1px,transparent 1px),linear-gradient(90deg,#edf3fb 1px,transparent 1px); background-size:24px 24px; border-top:1px solid var(--line); overflow:auto; }
-    #nodeCanvas { position:relative; width:100%; min-height:240px; }
+    #nodeCanvas { position:relative; min-width:100%; min-height:340px; }
+    #wires { position:absolute; inset:0; overflow:visible; pointer-events:none; }
+    #wires path { fill:none; stroke:#6283c7; stroke-width:3; }
     .node { position:absolute; width:150px; min-height:70px; padding:10px; border:2px solid #b9c8df; border-radius:12px; background:#fff; box-shadow:0 8px 18px #1a3a7114; cursor:grab; user-select:none; }
     .node.selected { border-color:#3268dc; }
     .node.special { border-radius:12px 12px 20px 20px; border-color:#dfb763; background:#fffaf1; }
     .node-title { font-size:.82rem; font-weight:900; }
     .node-meta { margin-top:5px; color:var(--muted); font-size:.72rem; }
+    .port { position:absolute; top:50%; width:18px; height:18px; padding:0; border:2px solid #6684bc; border-radius:50%; background:#fff; transform:translateY(-50%); cursor:pointer; }
+    .port.in { left:-10px; }
+    .port.out { right:-10px; }
+    .port.true { top:32%; }
+    .port.false { top:70%; }
+    .port.pending { background:#3268dc; }
+    .port-label { position:absolute; right:-8px; top:13px; font-size:9px; color:#526680; transform:translateX(100%); pointer-events:none; }
     .inspector label { display:grid; gap:6px; margin:12px 0; color:#465a73; font-size:.78rem; font-weight:800; }
     .inspector input, .inspector select, .inspector textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:9px; }
     .inspector textarea { min-height:70px; resize:vertical; }
@@ -40,22 +51,41 @@
     #mediaInput { display:none; }
     .run-row { display:flex; gap:8px; padding:8px 12px 14px; }
     .run-row .btn { flex:1; }
-    @media (max-width:900px) { .layout { grid-template-columns:190px 1fr; } .inspector { display:none; } }
+    .edge-toggle { position:fixed; z-index:13; top:76px; padding:11px 9px; writing-mode:vertical-rl; border:1px solid var(--line); background:#fff; box-shadow:0 5px 16px #10274620; }
+    #leftMenuToggle { left:0; border-radius:0 10px 10px 0; }
+    #rightMenuToggle { right:0; border-radius:10px 0 0 10px; }
+    .drawer-backdrop { position:fixed; z-index:10; inset:64px 0 0; background:#11233b55; }
+    .right-drawer { position:fixed; z-index:12; right:0; top:64px; bottom:0; width:min(360px,92vw); padding:16px; overflow:auto; background:#fff; box-shadow:-12px 12px 35px #10274635; transform:translateX(105%); transition:transform .2s ease; }
+    .right-drawer.open { transform:translateX(0); }
+    .drawer-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .drawer-actions button { min-height:54px; }
+    .drawer-content { margin-top:18px; }
+    .drawer-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+    .drawer-item small { color:var(--muted); }
+    .connections-note { margin:8px 12px; color:var(--muted); font-size:.78rem; line-height:1.45; }
+    @media (max-width:900px) { .layout { grid-template-columns:minmax(0,1fr); } .inspector { display:none; } .workspace { grid-column:1; } }
   </style>
 </head>
 <body>
   <header>
     <a class="brand" href="./index.html" style="text-decoration:none">Grational</a>
+    <a class="btn" href="./animate.html" style="text-decoration:none">Animation maker</a>
+    <a class="btn" href="./tutorial.html" style="text-decoration:none">Block guide</a>
     <input id="projectName" class="project-name" value="Untitled video project" aria-label="Project name">
     <button id="saveProject" class="btn">Save</button>
     <button id="runProject" class="btn primary">Run preview</button>
   </header>
+  <button id="leftMenuToggle" class="edge-toggle" type="button" aria-expanded="false" aria-controls="palette">Code blocks</button>
+  <button id="rightMenuToggle" class="edge-toggle" type="button" aria-expanded="false" aria-controls="rightDrawer">Menu</button>
+  <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
   <main class="layout">
-    <aside class="palette">
+    <aside id="palette" class="palette" aria-hidden="true">
+      <a class="btn" href="./tutorial.html" style="display:inline-flex;margin:12px;text-decoration:none">Block tutorial</a>
       <h3>Standard blocks · 20</h3>
       <div id="standardBlocks" class="palette-list"></div>
       <h3>Special blocks · 10</h3>
       <div id="specialBlocks" class="palette-list"></div>
+      <p class="connections-note">To wire blocks: click a block’s output dot, then the next block’s input dot. If blocks have true/false outputs.</p>
       <div class="run-row">
         <button id="importMedia" class="btn">Import video</button>
       </div>
@@ -65,13 +95,26 @@
         <video id="previewVideo" controls></video>
         <div id="previewStatus">Preview idle</div>
       </div>
-      <div class="canvas"><div id="nodeCanvas"></div></div>
+      <div class="canvas"><div id="nodeCanvas"><svg id="wires" aria-hidden="true"></svg></div></div>
     </section>
     <aside class="inspector">
       <h3>Properties</h3>
       <div id="inspector"></div>
     </aside>
   </main>
+  <aside id="rightDrawer" class="right-drawer" aria-label="Editor menu" aria-hidden="true">
+    <h2>Editor menu</h2>
+    <div class="drawer-actions">
+      <button type="button" data-action="saved">Saved</button>
+      <button type="button" data-action="add-video">Add video</button>
+      <button type="button" data-action="publish">Publish</button>
+      <button type="button" data-action="projects">Projects</button>
+      <button type="button" data-action="settings">Settings</button>
+    </div>
+    <section id="drawerContent" class="drawer-content" aria-live="polite">
+      <p class="small">Swipe in from the right edge or choose a menu action.</p>
+    </section>
+  </aside>
   <input id="mediaInput" type="file" accept="video/*" multiple>
 
   <script src="./db.js"></script>

@@ -1,17 +1,34 @@
 const GrationalDB = (() => {
   const DB_NAME = "grational-local";
+  const DB_VERSION = 2;
   let databasePromise;
 
   function open() {
     if (!databasePromise) {
       databasePromise = new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, 1);
-        request.onupgradeneeded = () => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (event) => {
           const db = request.result;
-          db.createObjectStore("profiles", { keyPath: "id" });
-          db.createObjectStore("videos", { keyPath: "id", autoIncrement: true });
-          db.createObjectStore("projects", { keyPath: "id", autoIncrement: true });
-          db.createObjectStore("session", { keyPath: "id" });
+          if (event.oldVersion < 1) {
+            db.createObjectStore("profiles", { keyPath: "id" });
+            db.createObjectStore("videos", { keyPath: "id", autoIncrement: true });
+            db.createObjectStore("projects", { keyPath: "id", autoIncrement: true });
+            db.createObjectStore("session", { keyPath: "id" });
+          }
+          if (event.oldVersion < 2 && db.objectStoreNames.contains("profiles")) {
+            const profiles = request.transaction.objectStore("profiles");
+            const cursorRequest = profiles.openCursor();
+            cursorRequest.onsuccess = () => {
+              const cursor = cursorRequest.result;
+              if (!cursor) return;
+              const profile = cursor.value;
+              if (Object.hasOwn(profile, "password")) {
+                delete profile.password;
+                cursor.update(profile);
+              }
+              cursor.continue();
+            };
+          }
         };
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
@@ -40,9 +57,10 @@ const GrationalDB = (() => {
   return {
     open,
     async addProfile(profile) {
-      const stored = { ...profile, id: crypto.randomUUID(), passwordHash: await hashPassword(profile.password), createdAt: Date.now() };
+      const { password, ...profileData } = profile;
+      const stored = { ...profileData, id: crypto.randomUUID(), passwordHash: await hashPassword(password), createdAt: Date.now() };
       await run("profiles", "readwrite", (store) => store.add(stored));
-      const { password, passwordHash, ...safe } = stored;
+      const { passwordHash, ...safe } = stored;
       return safe;
     },
     async upsertProfile(profile) {
@@ -59,7 +77,7 @@ const GrationalDB = (() => {
       const profile = profiles.find((item) => item.email.toLowerCase() === email.toLowerCase() && item.passwordHash === passwordHash);
       if (!profile) throw new Error("Email or password is incorrect.");
       await run("session", "readwrite", (store) => store.put({ id: "current", profileId: profile.id }));
-      const { passwordHash: _hash, ...safe } = profile;
+      const { password: _password, passwordHash: _hash, ...safe } = profile;
       return safe;
     },
     async getSession() {
@@ -67,7 +85,7 @@ const GrationalDB = (() => {
       if (!session) return null;
       const profile = await run("profiles", "readonly", (store) => store.get(session.profileId));
       if (!profile) return null;
-      const { passwordHash: _hash, ...safe } = profile;
+      const { password: _password, passwordHash: _hash, ...safe } = profile;
       return safe;
     },
     async signOut() {
@@ -75,7 +93,7 @@ const GrationalDB = (() => {
     },
     async listProfiles() {
       const profiles = await run("profiles", "readonly", (store) => store.getAll());
-      return profiles.map(({ passwordHash, ...safe }) => safe);
+      return profiles.map(({ password: _password, passwordHash: _hash, ...safe }) => safe);
     },
     async addVideo(video) {
       return run("videos", "readwrite", (store) => store.add({ ...video, createdAt: Date.now() }));
@@ -84,7 +102,10 @@ const GrationalDB = (() => {
       return run("videos", "readonly", (store) => store.getAll());
     },
     async saveProject(project) {
-      if (project.id) return run("projects", "readwrite", (store) => store.put(project));
+      if (project.id) {
+        await run("projects", "readwrite", (store) => store.put(project));
+        return project;
+      }
       const id = await run("projects", "readwrite", (store) => store.add(project));
       return { ...project, id };
     },

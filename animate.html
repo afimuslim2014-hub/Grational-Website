@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grational Animation Maker</title>
+  <style>
+    :root { --ink:#172a43; --muted:#66758a; --line:#dfe7f3; --blue:#3268dc; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#edf3fb; }
+    header { display:flex; align-items:center; gap:12px; min-height:64px; padding:10px 18px; background:#fff; border-bottom:1px solid var(--line); }
+    header a { color:#173d89; font-weight:900; text-decoration:none; }
+    header input { flex:1; min-width:120px; border:1px solid var(--line); border-radius:8px; padding:9px; font:inherit; font-weight:800; }
+    button, select, input { font:inherit; }
+    button { border:1px solid var(--line); border-radius:9px; padding:9px 12px; background:#fff; color:#173d89; font-weight:800; cursor:pointer; }
+    button.primary { color:#fff; background:var(--blue); border-color:var(--blue); }
+    main { display:grid; grid-template-columns:220px minmax(0,1fr) 270px; min-height:calc(100vh - 64px); }
+    aside { padding:16px; background:#fff; }
+    aside:first-child { border-right:1px solid var(--line); }
+    aside:last-child { border-left:1px solid var(--line); }
+    h2 { font-size:1rem; margin:4px 0 12px; }
+    .tools, .layer-list { display:grid; gap:8px; }
+    .layer-list button { text-align:left; color:var(--ink); }
+    .layer-list button.active { border-color:var(--blue); background:#edf4ff; }
+    .workspace { min-width:0; padding:18px; display:grid; grid-template-rows:minmax(260px,1fr) auto; gap:14px; }
+    .stage { display:grid; place-items:center; min-height:280px; padding:12px; background:#101827; border-radius:14px; }
+    canvas { width:min(100%,960px); aspect-ratio:16/9; background:#fff; border-radius:6px; }
+    .timeline { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; }
+    .timeline-head { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+    #timeReadout { margin-left:auto; color:var(--muted); font-variant-numeric:tabular-nums; }
+    input[type="range"] { width:100%; accent-color:var(--blue); }
+    .field { display:grid; gap:5px; margin:10px 0; color:#465a73; font-size:.8rem; font-weight:800; }
+    .field input, .field select { width:100%; border:1px solid var(--line); border-radius:8px; padding:8px; color:var(--ink); }
+    .xy { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    #notice { color:var(--muted); font-size:.82rem; min-height:1.2em; }
+    @media(max-width:850px) { main { grid-template-columns:180px minmax(0,1fr); } aside:last-child { grid-column:1/-1; border:0; border-top:1px solid var(--line); } }
+    @media(max-width:560px) { header { flex-wrap:wrap; } main { display:flex; flex-direction:column; } .workspace { order:-1; } aside { border:0!important; border-top:1px solid var(--line)!important; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="./index.html">Grational</a>
+    <input id="projectTitle" value="Untitled animation" aria-label="Animation name">
+    <select id="savedProjects" aria-label="Saved animations"><option value="">Open saved animation…</option></select>
+    <button id="saveAnimation">Save project</button>
+    <button id="exportAnimation" class="primary">Export WebM</button>
+    <a href="./editor.html">Video editor</a>
+  </header>
+  <main>
+    <aside>
+      <h2>Add a layer</h2>
+      <div class="tools">
+        <button id="addText">＋ Text</button>
+        <button id="addRectangle">＋ Rectangle</button>
+        <button id="addCircle">＋ Circle</button>
+      </div>
+      <h2 style="margin-top:24px">Layers</h2>
+      <div id="layers" class="layer-list"></div>
+    </aside>
+    <section class="workspace">
+      <div class="stage"><canvas id="stage" width="1280" height="720"></canvas></div>
+      <div class="timeline">
+        <div class="timeline-head">
+          <button id="play">▶ Preview</button>
+          <button id="stop">■ Stop</button>
+          <span id="timeReadout">0.0 / 5.0s</span>
+        </div>
+        <input id="playhead" type="range" min="0" max="5" step="0.05" value="0" aria-label="Animation timeline">
+        <label class="field">Duration (seconds)
+          <input id="duration" type="number" min="1" max="30" value="5">
+        </label>
+      </div>
+    </section>
+    <aside>
+      <h2>Selected layer</h2>
+      <div id="properties"></div>
+      <p id="notice" role="status">Sign in on Grational to save projects and exported videos.</p>
+    </aside>
+  </main>
+  <script src="./db.js"></script>
+  <script src="./animate.js"></script>
+</body>
+</html>
