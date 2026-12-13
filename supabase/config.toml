@@ -1,0 +1,4 @@
+project_id = "grational-website"
+
+[functions.moderation-action]
+verify_jwt = true

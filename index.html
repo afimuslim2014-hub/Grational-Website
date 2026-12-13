@@ -74,29 +74,34 @@
         <a href="#account">Account</a>
         <a href="./editor.html">Editor</a>
         <a href="./animate.html">Animate</a>
+        <a href="./upload-guide.html">Upload guide</a>
+        <a href="./elections.html">Elections</a>
+        <a href="./moderation.html">Moderation</a>
+        <a href="./staff.html">Database</a>
         <a href="./rule.html">Rules</a>
       </nav>
       <button id="signOut" class="btn secondary" hidden>Sign out</button>
     </header>
     <section class="hero">
       <div>
-        <span class="eyebrow">BUILT-IN VIDEO HOSTING</span>
-        <h1>Your videos.<br>Hosted on Grational.</h1>
-        <p class="lead">Make your video, upload it through Grational, wait a minute, and then share it with everyone.</p>
+        <span class="eyebrow">GRATIONAL VIDEO STUDIO</span>
+        <h1>Create videos.<br>Keep them in one place.</h1>
+        <p id="heroLead" class="lead">Upload videos to this browser, build animations, and connect editing blocks. Online public hosting is not enabled yet.</p>
         <a href="#upload" class="btn primary">Start Upload</a>
       </div>
       <aside class="steps">
-        <h2>How to upload</h2>
-        <p><b>01</b> Make your video</p>
-        <p><b>02</b> Upload it through Grational</p>
-        <p><b>03</b> Wait a minute</p>
-        <p><b>04</b> Your video is published</p>
+        <h2>Make a video with Grational</h2>
+        <p><b>01</b> Sign in or create an account</p>
+        <p><b>02</b> Upload a video or make an animation</p>
+        <p><b>03</b> Edit it with connected code blocks</p>
+        <p id="stepFour"><b>04</b> Save it to your local library</p>
       </aside>
     </section>
     <div id="message" class="message" role="status"></div>
     <section class="section grid">
       <div class="card" id="account">
         <h2>Login or register</h2>
+        <p id="accountNotice" class="small">Accounts are stored in this browser and do not sync to other devices.</p>
         <div id="authArea">
           <div class="tabs">
             <button id="registerTab" class="selected" type="button">Register</button>
@@ -107,6 +112,10 @@
               <label>Display name<input id="displayName" autocomplete="name" /></label>
               <label>Username<input id="username" autocomplete="username" /></label>
               <label>Bio<textarea id="bio" placeholder="Tell people about yourself"></textarea></label>
+              <label id="bootstrapOwnerOption" hidden style="display:flex;align-items:flex-start;gap:9px">
+                <input id="claimBootstrapOwner" type="checkbox" style="width:auto;margin-top:4px">
+                <span>Optional: claim the initial setup Owner role. Not recommended. You can claim it before email verification, but must verify before signing in to use it. It can only start the first elections; it does not grant moderation or database powers and remains until recalled by staff.</span>
+              </label>
             </div>
             <label>Email<input id="email" type="email" autocomplete="email" required /></label>
             <label>Password<input id="password" type="password" minlength="6" maxlength="44" autocomplete="new-password" required /></label>
@@ -117,45 +126,44 @@
             <div class="small">Password must be 6–44 characters.</div>
             <button id="authSubmit" class="btn primary full" type="submit">Create account</button>
           </form>
-          <div style="text-align:center;color:var(--muted);margin:10px 0;">or</div>
-          <button id="githubSignIn" class="btn dark full" type="button">Continue with GitHub</button>
         </div>
         <div id="signedIn" hidden>
           <p class="small" id="signedInText"></p>
-          <a id="profileLink" class="profile-link" href="#" target="_blank">Open my public profile</a>
+          <a id="profileLink" class="profile-link" href="#">View my local profile</a>
+          <button id="importLocalData" class="btn secondary full" type="button" hidden>Import my existing local videos and projects</button>
         </div>
       </div>
       <div class="card" id="upload">
         <h2>Upload a video</h2>
         <p id="uploadHint" class="small">Sign in or register before uploading.</p>
+        <p id="storageNotice" class="small">Videos are saved in this browser only. <a href="./upload-guide.html">Read the upload tutorial</a>.</p>
         <form id="uploadForm">
           <label>Video title<input id="videoTitle" placeholder="My video" disabled /></label>
           <label class="file-box">Choose video<input id="videoFile" type="file" accept="video/*" disabled /></label>
-          <div class="small">Demo limit: 100 MB per video.</div>
+          <div class="small">Maximum file size: 100 MB per video.</div>
           <video id="preview" class="preview" controls playsinline></video>
-          <button id="uploadButton" class="btn primary full" type="submit" disabled>Upload and publish</button>
+          <button id="uploadButton" class="btn primary full" type="submit" disabled>Save to my video library</button>
         </form>
       </div>
     </section>
     <section id="videos" class="section">
       <div class="heading">
         <div>
-          <span class="eyebrow">COMMUNITY</span>
-          <h2>Latest videos</h2>
+          <span class="eyebrow">LOCAL LIBRARY</span>
+          <h2>My video library</h2>
         </div>
       </div>
-      <input id="searchInput" class="search-box" type="text" placeholder="Search videos or creators..." />
+      <input id="searchInput" class="search-box" type="text" placeholder="Search my saved videos..." />
       <div id="videoList" class="video-grid"></div>
     </section>
-    <footer>Grational · Share your videos with the world</footer>
+    <footer><span id="storageFooter">Grational · Videos and accounts are stored in this browser</span> · <a href="./upload-guide.html">Upload tutorial</a></footer>
   </div>
+<script src="./supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./db.js"></script>
 <script src="./app.js"></script>
 <script>
-const SUPABASE_URL = "https://" + "aisfqtvygshzfawiscvk" + ".supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_H6_L7ywk3NJjIK754p9TGQ_iMezIoyz";
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
+const supabase = window.supabase.createClient();
 
     let authMode = "register";
     let session = null;
@@ -176,6 +184,7 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       $("registerFields").hidden = mode !== "register";
       $("termsWrap").hidden = mode !== "register";
       $("termsAccepted").required = mode === "register";
+      $("bootstrapOwnerOption").hidden = mode !== "register" || $("bootstrapOwnerOption").dataset.available !== "true";
       $("authSubmit").textContent = mode === "register" ? "Create account" : "Login";
       $("password").autocomplete = mode === "register" ? "new-password" : "current-password";
     }
@@ -190,30 +199,46 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     async function ensureProfile() {
       if (!session) return;
-      const { data: existing } = await supabase.from("profiles").select("username").eq("id", session.user.id).maybeSingle();
+      const { data: existing, error: lookupError } = await supabase.from("profiles").select("username").eq("id", session.user.id).maybeSingle();
+      if (lookupError) throw lookupError;
       if (existing && existing.username) { currentUsername = existing.username; return; }
       const username = ($("username").value || "").trim() || getFallbackUsername(session.user);
       const displayName = ($("displayName").value || "").trim() || session.user.user_metadata?.full_name || session.user.user_metadata?.name || username;
       const bio = ($("bio").value || "").trim() || session.user.user_metadata?.bio || "";
       const { error } = await supabase.from("profiles").upsert({ id: session.user.id, username, display_name: displayName, bio, updated_at: new Date().toISOString() }, { onConflict: "id" });
-      if (error) console.error(error);
-      else currentUsername = username;
+      if (error) throw error;
+      currentUsername = username;
     }
 
     async function loadVideos() {
       const list = $("videoList");
       list.innerHTML = "";
-      const { data, error } = await supabase.from("videos").select("id,title,storage_path,uploader_name,created_at,owner_id").order("created_at", { ascending: false }).limit(30);
-      if (error) { showMessage(error.message, "error"); return; }
-      if (!data || data.length === 0) {
+      if (!session && !window.GrationalCloudMode) {
         const empty = document.createElement("div");
         empty.className = "empty";
-        empty.textContent = "No videos yet. Be the first to upload one.";
+        empty.textContent = "Sign in to view videos saved to this browser account.";
+        list.appendChild(empty);
+        return;
+      }
+      let videoQuery = supabase.from("videos")
+        .select("id,title,storage_path,uploader_name,created_at,owner_id")
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (!window.GrationalCloudMode) videoQuery = videoQuery.eq("owner_id", session.user.id);
+      const { data, error } = await videoQuery;
+      if (error) { showMessage(error.message, "error"); return; }
+      const visibleVideos = window.GrationalCloudMode
+        ? data || []
+        : (data || []).filter((video) => video.owner_id === session.user.id);
+      if (!visibleVideos.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = session ? "No videos saved in this account yet." : "No public videos have been uploaded yet.";
         list.appendChild(empty);
         return;
       }
       const searchText = ($("searchInput").value || "").trim().toLowerCase();
-      const filtered = data.filter((v) => !searchText || (v.title || "").toLowerCase().includes(searchText) || (v.uploader_name || "").toLowerCase().includes(searchText));
+      const filtered = visibleVideos.filter((v) => !searchText || (v.title || "").toLowerCase().includes(searchText) || (v.uploader_name || "").toLowerCase().includes(searchText));
       if (!filtered.length) {
         const empty = document.createElement("div");
         empty.className = "empty";
@@ -237,6 +262,24 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const uploader = document.createElement("small");
         uploader.textContent = "Uploaded by " + (video.uploader_name || "Grational user");
         info.append(h3, uploader);
+        if (window.GrationalCloudMode && session) {
+          const report = document.createElement("button");
+          report.type = "button";
+          report.className = "btn secondary";
+          report.textContent = "Report video";
+          report.addEventListener("click", async () => {
+            const reason = window.prompt("Why are you reporting this video? Include enough detail for a moderator.");
+            if (!reason) return;
+            const { error: reportError } = await supabase.from("video_reports").insert({
+              video_id: video.id,
+              reporter_id: session.user.id,
+              reason: reason.trim()
+            });
+            if (reportError) showMessage(reportError.message, "error");
+            else showMessage("Report sent to Grational moderators.", "success");
+          });
+          info.appendChild(report);
+        }
         card.append(elVideo, info);
         list.appendChild(card);
       });
@@ -250,7 +293,27 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       $("videoTitle").disabled = !signedIn;
       $("videoFile").disabled = !signedIn;
       $("uploadButton").disabled = !signedIn;
-      $("uploadHint").textContent = signedIn ? "Choose a video and upload it." : "Sign in or register before uploading.";
+      $("uploadHint").textContent = signedIn
+        ? window.GrationalCloudMode ? "Choose a video to upload to your Grational library." : "Choose a video and save it to your local library."
+        : "Sign in or register before uploading.";
+      $("profileLink").textContent = window.GrationalCloudMode ? "View my Grational profile" : "View my local profile";
+      $("importLocalData").hidden = !signedIn || !window.GrationalCloudMode;
+      $("accountNotice").textContent = window.GrationalCloudMode
+        ? "Accounts use shared Grational sign-in. Verify your email before voting or running for office."
+        : "Accounts are stored in this browser and do not sync to other devices.";
+      $("heroLead").textContent = window.GrationalCloudMode
+        ? "Upload videos to Grational, build animations, connect editing blocks, and take part in community elections."
+        : "Upload videos to this browser, build animations, and connect editing blocks. Online public hosting is not enabled yet.";
+      $("stepFour").lastChild.textContent = window.GrationalCloudMode
+        ? " Upload it to your shared Grational library"
+        : " Save it to your local library";
+      $("storageFooter").textContent = window.GrationalCloudMode
+        ? "Grational · Uploaded videos and accounts use shared online services"
+        : "Grational · Videos and accounts are stored in this browser";
+      $("storageNotice").firstChild.textContent = window.GrationalCloudMode
+        ? "Videos uploaded here are stored in Grational’s shared library. "
+        : "Videos are saved in this browser only. ";
+      $("uploadButton").textContent = window.GrationalCloudMode ? "Upload to Grational" : "Save to my video library";
       if (signedIn) {
         const username = currentUsername || getFallbackUsername(session.user);
         $("signedInText").textContent = "Signed in as " + username;
@@ -272,14 +335,32 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
           if (!$("termsAccepted").checked) throw new Error("Please review and accept the Terms and Community Guidelines.");
           const cleanedUsername = $("username").value.trim();
           if (!cleanedUsername) throw new Error("Username is required.");
-          const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { display_name: $("displayName").value.trim(), username: cleanedUsername, bio: $("bio").value.trim() } } });
+          const { data, error } = await supabase.auth.signUp({ email, password, options: { data: {
+            display_name: $("displayName").value.trim(),
+            username: cleanedUsername,
+            bio: $("bio").value.trim(),
+            claim_bootstrap_owner: $("claimBootstrapOwner").checked
+          } } });
           if (error) throw error;
-          if (data.session) { session = data.session; currentUsername = cleanedUsername; await ensureProfile(); updateAuthUI(); showMessage("Account created and signed in.", "success"); }
-          else showMessage("Account created. Check your email to confirm it.", "success");
+          if (data.session) {
+            session = data.session;
+            if (window.GrationalCheckAdmission && !(await window.GrationalCheckAdmission(session))) {
+              showMessage("Your session could not be admitted. Check the message on screen and try again.", "error");
+              return;
+            }
+            currentUsername = cleanedUsername;
+            await ensureProfile();
+            updateAuthUI();
+            showMessage("Account created and signed in.", "success");
+          } else showMessage("Account created. Check your email to confirm it.", "success");
         } else {
           const { data, error } = await supabase.auth.signInWithPassword({ email, password });
           if (error) throw error;
           session = data.session;
+          if (window.GrationalCheckAdmission && !(await window.GrationalCheckAdmission(session))) {
+            showMessage("Your session could not be admitted. Check the message on screen and try again.", "error");
+            return;
+          }
           await ensureProfile();
           updateAuthUI();
           showMessage("Signed in successfully.", "success");
@@ -287,12 +368,8 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       } catch (err) { showMessage(err.message || "Authentication failed.", "error"); }
     });
 
-    $("githubSignIn").addEventListener("click", async () => {
-      const { error } = await supabase.auth.signInWithOAuth({ provider: "github", options: { redirectTo: window.location.origin + window.location.pathname } });
-      if (error) showMessage(error.message, "error");
-    });
-
     $("signOut").addEventListener("click", async () => {
+      if (window.GrationalCloudMode) await supabase.rpc("end_active_session");
       const { error } = await supabase.auth.signOut();
       if (error) { showMessage(error.message, "error"); return; }
       session = null; currentUsername = ""; updateAuthUI(); showMessage("Signed out.", "success");
@@ -318,34 +395,132 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const user = session.user;
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
         const path = `${user.id}/${crypto.randomUUID()}-${safeName}`;
-        const { error: storageError } = await supabase.storage.from("videos").upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
-        if (storageError) throw storageError;
-        const uploaderName = currentUsername || getFallbackUsername(session.user);
-        const { error: dbError } = await supabase.from("videos").insert({ owner_id: user.id, title: $("videoTitle").value.trim() || file.name, storage_path: path, uploader_name: uploaderName });
-        if (dbError) throw dbError;
-        showMessage("Video uploaded and published.", "success");
+        let uploaded = false;
+        try {
+          const { error: storageError } = await supabase.storage.from("videos").upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
+          if (storageError) throw storageError;
+          uploaded = true;
+          const uploaderName = currentUsername || getFallbackUsername(session.user);
+          const { error: dbError } = await supabase.from("videos").insert({ owner_id: user.id, title: $("videoTitle").value.trim() || file.name, storage_path: path, uploader_name: uploaderName });
+          if (dbError) throw dbError;
+        } catch (error) {
+          if (uploaded && window.GrationalCloudMode) {
+            const { error: cleanupError } = await supabase.storage.from("videos").remove([path]);
+            if (cleanupError) throw new Error(`${error.message} The uploaded file could not be removed: ${cleanupError.message}`);
+          }
+          throw error;
+        }
+        showMessage(window.GrationalCloudMode ? "Video uploaded to Grational." : "Video saved to your local library. Public sharing is not available yet.", "success");
         $("uploadForm").reset(); $("preview").style.display = "none";
         if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl); previewObjectUrl = "";
         await loadVideos();
       } catch (err) { showMessage(err.message || "Upload failed.", "error"); }
     });
 
+    $("importLocalData").addEventListener("click", async () => {
+      const localProfile = await GrationalDB.getLocalSession();
+      if (!localProfile || localProfile.email.toLowerCase() !== session?.user?.email?.toLowerCase()) {
+        showMessage("Sign in to the matching old local account in this browser before importing its data.", "error");
+        return;
+      }
+      if (!window.confirm("Import this local account’s videos and projects to Grational? This copies them; it does not delete your local copies.")) return;
+      $("importLocalData").disabled = true;
+      try {
+        const ownerId = session.user.id;
+        const localVideos = await GrationalDB.listLocalVideos(localProfile.id);
+        const localProjects = await GrationalDB.listLocalProjects(localProfile.id);
+        let videosImported = 0;
+        let projectsImported = 0;
+        for (const video of localVideos) {
+          const localItemId = String(video.id);
+          const { error: markerError } = await supabase.from("local_imports")
+            .insert({ owner_id: ownerId, item_kind: "video", local_item_id: localItemId });
+          if (markerError?.code === "23505") continue;
+          if (markerError) throw markerError;
+          const filename = (video.title || "video").replace(/[^a-zA-Z0-9._-]/g, "-");
+          const path = `${ownerId}/${crypto.randomUUID()}-${filename}`;
+          try {
+            const { error: uploadError } = await supabase.storage.from("videos")
+              .upload(path, video.blob, { contentType: video.mime_type || video.blob.type, upsert: false });
+            if (uploadError) throw uploadError;
+            const { error: insertError } = await supabase.from("videos").insert({
+              owner_id: ownerId,
+              title: video.title || "Untitled video",
+              uploader_name: currentUsername,
+              storage_path: path,
+              mime_type: video.mime_type || video.blob.type
+            });
+            if (insertError) throw insertError;
+            videosImported++;
+          } catch (error) {
+            const { error: removeError } = await supabase.storage.from("videos").remove([path]);
+            const { error: markerRemoveError } = await supabase.from("local_imports").delete()
+              .eq("owner_id", ownerId).eq("item_kind", "video").eq("local_item_id", localItemId);
+            if (removeError || markerRemoveError) throw new Error(`${error.message} Import rollback failed.`);
+            throw error;
+          }
+        }
+        for (const project of localProjects) {
+          const localItemId = String(project.id);
+          const { error: markerError } = await supabase.from("local_imports")
+            .insert({ owner_id: ownerId, item_kind: "project", local_item_id: localItemId });
+          if (markerError?.code === "23505") continue;
+          if (markerError) throw markerError;
+          try {
+            await GrationalDB.saveProject({ ...project, id: undefined, ownerId });
+            projectsImported++;
+          } catch (error) {
+            const { error: removeError } = await supabase.from("local_imports").delete()
+              .eq("owner_id", ownerId).eq("item_kind", "project").eq("local_item_id", localItemId);
+            if (removeError) throw new Error(`${error.message} Import rollback failed.`);
+            throw error;
+          }
+        }
+        showMessage(`Imported ${videosImported} video(s) and ${projectsImported} project(s). Your local copies remain in this browser.`, "success");
+        await loadVideos();
+      } catch (error) {
+        showMessage(error.message || "Could not import local data.", "error");
+      } finally {
+        $("importLocalData").disabled = false;
+      }
+    });
+
     async function init() {
-      const { data } = await supabase.auth.getSession();
+      if (window.GrationalAdmissionReady && !(await window.GrationalAdmissionReady)) return;
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
       session = data.session || null;
       if (session) await ensureProfile();
       updateAuthUI();
       await loadVideos();
+      if (window.GrationalCloudMode) {
+        const { data: ownerAvailable, error: ownerError } = await supabase.rpc("bootstrap_owner_available");
+        if (ownerError) throw ownerError;
+        $("bootstrapOwnerOption").dataset.available = String(ownerAvailable);
+        $("bootstrapOwnerOption").hidden = !ownerAvailable || authMode !== "register";
+      }
       supabase.auth.onAuthStateChange(async (_event, newSession) => {
         session = newSession;
-        if (session) await ensureProfile();
-        else currentUsername = "";
-        updateAuthUI();
+        try {
+          if (session) {
+            const admitted = !window.GrationalCheckAdmission || await window.GrationalCheckAdmission(session);
+            if (!admitted) {
+              showMessage("Your session could not be admitted. Check the message on screen and try again.", "error");
+              return;
+            }
+            await ensureProfile();
+          }
+          else currentUsername = "";
+          updateAuthUI();
+          await loadVideos();
+        } catch (error) {
+          showMessage(error.message || "Could not load your account.", "error");
+        }
       });
     }
 
     setMode("register");
-    init();
+    init().catch((error) => showMessage(error.message || "Could not initialize Grational.", "error"));
   </script>
 </body>
 </html>

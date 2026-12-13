@@ -24,6 +24,7 @@
     .video-title { margin: 0; padding: 14px; }
     .status { color: var(--muted); }
     .home { display: inline-block; margin-bottom: 16px; color: var(--deep); }
+    .local-notice { padding:12px 14px; border-radius:10px; background:#fff7e6; color:#77520a; }
     @media (max-width: 700px) { .videos { grid-template-columns: 1fr; } .card { padding: 18px; } }
   </style>
 </head>
@@ -31,6 +32,7 @@
   <main class="wrap">
     <a class="home" href="./index.html">← Grational home</a>
     <section class="card">
+      <p id="profileNotice" class="local-notice">This profile and its videos are stored in this browser only. They are not publicly available online.</p>
       <div class="top">
         <div class="avatar" id="avatar">?</div>
         <div>
@@ -46,13 +48,12 @@
     </section>
   </main>
 
+<script src="./supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./db.js"></script>
 <script src="./app.js"></script>
 <script>
-const SUPABASE_URL = "https://aisfqtvygshzfawiscvk.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_H6_L7ywk3NJjIK754p9TGQ_iMezIoyz";
-
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabase = window.supabase.createClient();
     const $ = (id) => document.getElementById(id);
 
     function showNotFound() {
@@ -98,6 +99,10 @@ const SUPABASE_ANON_KEY = "sb_publishable_H6_L7ywk3NJjIK754p9TGQ_iMezIoyz";
     }
 
     async function loadProfile() {
+      if (window.GrationalAdmissionReady && !(await window.GrationalAdmissionReady)) return;
+      if (window.GrationalCloudMode) {
+        $("profileNotice").textContent = "This is a public Grational profile. Uploaded videos are hosted by Grational.";
+      }
       const requestedUsername = new URLSearchParams(location.search).get("u");
       if (!requestedUsername) { showNotFound(); return; }
       const { data: profile, error: profileError } = await supabase
@@ -105,7 +110,11 @@ const SUPABASE_ANON_KEY = "sb_publishable_H6_L7ywk3NJjIK754p9TGQ_iMezIoyz";
         .select("id, username, display_name, bio, discord_url, github_url, x_url, tiktok_url, youtube_url")
         .eq("username", requestedUsername)
         .maybeSingle();
-      if (profileError || !profile) { showNotFound(); return; }
+      if (profileError) {
+        $("status").textContent = `Could not load this profile: ${profileError.message}`;
+        return;
+      }
+      if (!profile) { showNotFound(); return; }
       const name = profile.display_name || profile.username;
       $("displayName").textContent = name;
       $("username").textContent = profile.username;
@@ -120,8 +129,13 @@ const SUPABASE_ANON_KEY = "sb_publishable_H6_L7ywk3NJjIK754p9TGQ_iMezIoyz";
         .order("created_at", { ascending: false });
       const list = $("videos");
       list.replaceChildren();
-      if (videosError) { $("status").textContent = "Could not load videos."; return; }
-      if (!videos || videos.length === 0) { $("status").textContent = "This user has not uploaded any videos yet."; return; }
+      if (videosError) { $("status").textContent = `Could not load videos: ${videosError.message}`; return; }
+      if (!videos || videos.length === 0) {
+        $("status").textContent = window.GrationalCloudMode
+          ? "This account has no public videos."
+          : "This account has no videos saved in this browser.";
+        return;
+      }
       $("status").textContent = "";
       for (const video of videos) {
         const { data: publicData } = supabase.storage.from("videos").getPublicUrl(video.storage_path);

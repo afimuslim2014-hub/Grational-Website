@@ -27,6 +27,8 @@
     .workspace { min-width:0; display:grid; grid-template-rows:minmax(260px,55%) 1fr; }
     .preview { position:relative; display:grid; place-items:center; background:#101827; overflow:hidden; }
     #previewVideo { width:min(78%,720px); max-height:88%; border-radius:10px; background:#090d14; }
+    #renderCanvas { position:absolute; z-index:2; width:min(78%,720px); aspect-ratio:16/9; max-height:88%; pointer-events:none; display:none; background:#090d14; }
+    #previewAudio { display:none; }
     #previewStatus { position:absolute; left:16px; bottom:12px; color:#fff; font-size:.82rem; background:#0008; padding:6px 9px; border-radius:7px; }
     .canvas { position:relative; background:linear-gradient(#edf3fb 1px,transparent 1px),linear-gradient(90deg,#edf3fb 1px,transparent 1px); background-size:24px 24px; border-top:1px solid var(--line); overflow:auto; }
     #nodeCanvas { position:relative; min-width:100%; min-height:340px; }
@@ -42,6 +44,9 @@
     .port.out { right:-10px; }
     .port.true { top:32%; }
     .port.false { top:70%; }
+    .port.case1, .port.choice1 { top:25%; }
+    .port.case2, .port.choice2 { top:50%; }
+    .port.default, .port.choice3 { top:75%; }
     .port.pending { background:#3268dc; }
     .port-label { position:absolute; right:-8px; top:13px; font-size:9px; color:#526680; transform:translateX(100%); pointer-events:none; }
     .inspector label { display:grid; gap:6px; margin:12px 0; color:#465a73; font-size:.78rem; font-weight:800; }
@@ -87,12 +92,14 @@
       <div id="specialBlocks" class="palette-list"></div>
       <p class="connections-note">To wire blocks: click a block’s output dot, then the next block’s input dot. If blocks have true/false outputs.</p>
       <div class="run-row">
-        <button id="importMedia" class="btn">Import video</button>
+        <button id="importMedia" class="btn">Import video or audio</button>
       </div>
     </aside>
     <section class="workspace">
       <div class="preview">
         <video id="previewVideo" controls></video>
+        <canvas id="renderCanvas" width="1280" height="720" aria-hidden="true"></canvas>
+        <audio id="previewAudio"></audio>
         <div id="previewStatus">Preview idle</div>
       </div>
       <div class="canvas"><div id="nodeCanvas"><svg id="wires" aria-hidden="true"></svg></div></div>
@@ -115,8 +122,10 @@
       <p class="small">Swipe in from the right edge or choose a menu action.</p>
     </section>
   </aside>
-  <input id="mediaInput" type="file" accept="video/*" multiple>
+  <input id="mediaInput" type="file" accept="video/*,audio/*" multiple>
 
+  <script src="./supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./db.js"></script>
   <script src="./app.js"></script>
   <script src="./editor.js"></script>

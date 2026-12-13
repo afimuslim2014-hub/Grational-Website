@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Upload videos to Grational</title>
+  <style>
+    :root { --ink:#172a43; --muted:#66758a; --line:#dfe7f3; --blue:#3268dc; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif; background:#edf3fb; }
+    main { max-width:860px; margin:auto; padding:24px 18px 48px; }
+    a { color:#214cc2; }
+    .card { padding:26px; border:1px solid var(--line); border-radius:20px; background:#fff; box-shadow:0 12px 30px #15378d12; }
+    h1,h2 { color:#112d60; }
+    h1 { margin:.2em 0; font-size:clamp(2rem,5vw,3rem); }
+    .lead,.muted { color:var(--muted); }
+    .step { display:grid; grid-template-columns:42px 1fr; gap:12px; margin:18px 0; padding:14px; border:1px solid var(--line); border-radius:12px; }
+    .number { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; color:#fff; background:var(--blue); font-weight:900; }
+    .notice { margin:20px 0; padding:16px; border-left:4px solid #d88a00; border-radius:10px; background:#fff7e6; }
+    .btn { display:inline-block; padding:11px 16px; border-radius:10px; color:#fff; background:var(--blue); font-weight:800; text-decoration:none; }
+    footer { margin-top:22px; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="./index.html">← Grational home</a></p>
+    <article class="card">
+      <span class="muted">VIDEO UPLOAD GUIDE</span>
+      <h1>Upload a video</h1>
+      <p id="uploadIntro" class="lead">Use Grational’s upload form to save a video to your local library and preview it in this browser.</p>
+
+      <div class="step"><span class="number">1</span><div><strong>Create an account or log in.</strong><br>On the home page, use the Account card. New accounts must accept the Terms and Community Guidelines.</div></div>
+      <div class="step"><span class="number">2</span><div><strong>Choose a video file.</strong><br>Go to Upload, select a video from your device, and check the preview. The current limit is 100 MB per video.</div></div>
+      <div class="step"><span class="number">3</span><div><strong>Give it a title and save it.</strong><br><span id="uploadResult">Choose “Save to my video library.” The video appears in My local videos and can be added to a Video clip block in the editor.</span></div></div>
+      <div class="step"><span class="number">4</span><div><strong>Edit or animate it.</strong><br>Open the <a href="./editor.html">Video editor</a> to connect media and code blocks, or the <a href="./animate.html">Animation maker</a> to create and export a WebM clip.</div></div>
+
+      <div id="storageNotice" class="notice">
+        <strong>Storage and sharing:</strong> Grational currently stores accounts and video files in this browser’s IndexedDB. They are not uploaded to a shared server, visible to other users, or backed up. Clearing browser data can remove them. Public upload, hosting, and sharing will require an online backend.
+      </div>
+      <a class="btn" href="./index.html#upload">Go to video upload</a>
+    </article>
+    <footer><a href="./rule.html">Terms and Community Guidelines</a> · <a href="./tutorial.html">Code block guide</a></footer>
+  </main>
+  <script src="./supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
+  <script>
+    if (window.GrationalCloudMode) {
+      document.getElementById("uploadIntro").textContent = "Upload a video to Grational’s shared library, then add it to your profile or the video editor.";
+      document.getElementById("uploadResult").textContent = "Choose “Upload to Grational.” The video appears in the shared video library and can be added to a Video clip block in the editor.";
+      document.getElementById("storageNotice").innerHTML = "<strong>Storage and sharing:</strong> Cloud uploads are stored in Supabase Storage and can be viewed by other Grational users. Accounts, projects, and videos are shared online. Local browser content stays separate until you choose the import button after signing in.";
+    }
+  </script>
+</body>
+</html>

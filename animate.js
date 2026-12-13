@@ -156,7 +156,9 @@
     projectId = project.id;
     await loadProjectChoices();
     $("savedProjects").value = String(projectId);
-    $("notice").textContent = "Animation project saved locally.";
+    $("notice").textContent = window.GrationalCloudMode
+      ? "Animation project saved to your Grational account."
+      : "Animation project saved locally.";
   }
 
   async function exportVideo() {
@@ -165,9 +167,9 @@
     if (recording) return;
     recording = true;
     $("exportAnimation").disabled = true;
-    const stream = canvas.captureStream(30);
     const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((type) => MediaRecorder.isTypeSupported(type));
     if (!mimeType) throw new Error("This browser cannot export WebM video.");
+    const stream = canvas.captureStream(30);
     const recorder = new MediaRecorder(stream, { mimeType });
     const chunks = [];
     recorder.ondataavailable = (event) => {
@@ -190,8 +192,11 @@
       }
     };
     animationFrame = requestAnimationFrame(renderFrame);
-    await stopped;
-    stream.getTracks().forEach((track) => track.stop());
+    try {
+      await stopped;
+    } finally {
+      stream.getTracks().forEach((track) => track.stop());
+    }
     const blob = new Blob(chunks, { type: mimeType });
     if (!blob.size) throw new Error("The exported video was empty.");
     const id = await GrationalDB.addVideo({
@@ -203,7 +208,9 @@
       blob,
       mime_type: mimeType
     });
-    $("notice").textContent = `Exported video #${id}. Open the video editor and select it as a Video clip source.`;
+    $("notice").textContent = window.GrationalCloudMode
+      ? `Exported video #${id} to your Grational library.`
+      : `Exported video #${id}. Open the video editor and select it as a Video clip source.`;
   }
 
   async function loadProjectChoices() {
@@ -252,10 +259,15 @@
     .finally(() => { recording = false; $("exportAnimation").disabled = false; }));
 
   async function init() {
+    if (window.GrationalAdmissionReady && !(await window.GrationalAdmissionReady)) return;
     session = await GrationalDB.getSession();
     if (session) {
-      $("notice").textContent = `Working locally as ${session.username}. Exported videos are available in the video editor.`;
+      $("notice").textContent = window.GrationalCloudMode
+        ? `Working as ${session.username}. Exported videos are in your Grational library.`
+        : `Working locally as ${session.username}. Exported videos are available in the video editor.`;
       await loadProjectChoices();
+    } else if (window.GrationalCloudMode) {
+      $("notice").textContent = "Sign in on Grational to save projects and export videos.";
     }
     makeLayer("text");
   }
