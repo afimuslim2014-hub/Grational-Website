@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grational Video Editor</title>
+  <style>
+    :root { --ink:#172a43; --muted:#66758a; --line:#dfe7f3; --blue:#3268dc; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:#edf3fb; }
+    header { height:64px; display:flex; align-items:center; gap:14px; padding:0 18px; background:#fff; border-bottom:1px solid var(--line); }
+    .brand { font-size:1.25rem; font-weight:900; color:#173d89; }
+    .project-name { flex:1; border:0; border-bottom:1px solid transparent; font-weight:800; padding:8px; background:transparent; }
+    .project-name:focus { outline:0; border-bottom-color:#93acf0; }
+    .btn { border:0; border-radius:9px; padding:10px 14px; font-weight:800; cursor:pointer; background:#fff; color:#173d89; border:1px solid var(--line); }
+    .btn.primary { background:#3268dc; color:#fff; border-color:#3268dc; }
+    .layout { display:grid; grid-template-columns:230px 1fr 280px; height:calc(100vh - 64px); }
+    .palette, .inspector { background:#fff; border-right:1px solid var(--line); overflow:auto; }
+    .inspector { border-right:0; border-left:1px solid var(--line); padding:14px; }
+    .palette h3, .inspector h3 { margin:16px 12px 8px; font-size:.78rem; letter-spacing:.11em; text-transform:uppercase; color:var(--muted); }
+    .palette-list { display:grid; grid-template-columns:1fr 1fr; gap:7px; padding:8px 12px; }
+    .block { min-height:58px; border:1px solid var(--line); border-radius:10px; background:#f8fbff; color:#29445f; font-size:.76rem; font-weight:800; cursor:pointer; }
+    .block:hover { border-color:#8cabdf; background:#edf4ff; }
+    .block.special { background:#fff4df; border-color:#efd59d; }
+    .workspace { min-width:0; display:grid; grid-template-rows:minmax(260px,55%) 1fr; }
+    .preview { position:relative; display:grid; place-items:center; background:#101827; overflow:hidden; }
+    #previewVideo { width:min(78%,720px); max-height:88%; border-radius:10px; background:#090d14; }
+    #previewStatus { position:absolute; left:16px; bottom:12px; color:#fff; font-size:.82rem; background:#0008; padding:6px 9px; border-radius:7px; }
+    .canvas { position:relative; background:linear-gradient(#edf3fb 1px,transparent 1px),linear-gradient(90deg,#edf3fb 1px,transparent 1px); background-size:24px 24px; border-top:1px solid var(--line); overflow:auto; }
+    #nodeCanvas { position:relative; width:100%; min-height:240px; }
+    .node { position:absolute; width:150px; min-height:70px; padding:10px; border:2px solid #b9c8df; border-radius:12px; background:#fff; box-shadow:0 8px 18px #1a3a7114; cursor:grab; user-select:none; }
+    .node.selected { border-color:#3268dc; }
+    .node.special { border-radius:12px 12px 20px 20px; border-color:#dfb763; background:#fffaf1; }
+    .node-title { font-size:.82rem; font-weight:900; }
+    .node-meta { margin-top:5px; color:var(--muted); font-size:.72rem; }
+    .inspector label { display:grid; gap:6px; margin:12px 0; color:#465a73; font-size:.78rem; font-weight:800; }
+    .inspector input, .inspector select, .inspector textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:9px; }
+    .inspector textarea { min-height:70px; resize:vertical; }
+    .empty-inspector { color:var(--muted); line-height:1.6; font-size:.86rem; }
+    #mediaInput { display:none; }
+    .run-row { display:flex; gap:8px; padding:8px 12px 14px; }
+    .run-row .btn { flex:1; }
+    @media (max-width:900px) { .layout { grid-template-columns:190px 1fr; } .inspector { display:none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./index.html" style="text-decoration:none">Grational</a>
+    <input id="projectName" class="project-name" value="Untitled video project" aria-label="Project name">
+    <button id="saveProject" class="btn">Save</button>
+    <button id="runProject" class="btn primary">Run preview</button>
+  </header>
+  <main class="layout">
+    <aside class="palette">
+      <h3>Standard blocks · 20</h3>
+      <div id="standardBlocks" class="palette-list"></div>
+      <h3>Special blocks · 10</h3>
+      <div id="specialBlocks" class="palette-list"></div>
+      <div class="run-row">
+        <button id="importMedia" class="btn">Import video</button>
+      </div>
+    </aside>
+    <section class="workspace">
+      <div class="preview">
+        <video id="previewVideo" controls></video>
+        <div id="previewStatus">Preview idle</div>
+      </div>
+      <div class="canvas"><div id="nodeCanvas"></div></div>
+    </section>
+    <aside class="inspector">
+      <h3>Properties</h3>
+      <div id="inspector"></div>
+    </aside>
+  </main>
+  <input id="mediaInput" type="file" accept="video/*" multiple>
+
+  <script src="./db.js"></script>
+  <script src="./app.js"></script>
+  <script src="./editor.js"></script>
+</body>
+</html>
