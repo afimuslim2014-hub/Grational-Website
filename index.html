@@ -73,6 +73,7 @@
         <a href="#upload">Upload</a>
         <a href="#account">Account</a>
         <a href="./editor.html">Editor</a>
+        <a href="./animate.html">Animate</a>
         <a href="./rule.html">Rules</a>
       </nav>
       <button id="signOut" class="btn secondary" hidden>Sign out</button>
@@ -109,6 +110,10 @@
             </div>
             <label>Email<input id="email" type="email" autocomplete="email" required /></label>
             <label>Password<input id="password" type="password" minlength="6" maxlength="44" autocomplete="new-password" required /></label>
+            <label id="termsWrap" style="display:flex;align-items:flex-start;gap:9px">
+              <input id="termsAccepted" type="checkbox" required style="width:auto;margin-top:4px">
+              <span>I agree to the <a href="./rule.html">Grational Terms and Community Guidelines</a> and understand they are general guidance, not legal advice.</span>
+            </label>
             <div class="small">Password must be 6–44 characters.</div>
             <button id="authSubmit" class="btn primary full" type="submit">Create account</button>
           </form>
@@ -169,6 +174,8 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       $("registerTab").classList.toggle("selected", mode === "register");
       $("loginTab").classList.toggle("selected", mode === "login");
       $("registerFields").hidden = mode !== "register";
+      $("termsWrap").hidden = mode !== "register";
+      $("termsAccepted").required = mode === "register";
       $("authSubmit").textContent = mode === "register" ? "Create account" : "Login";
       $("password").autocomplete = mode === "register" ? "new-password" : "current-password";
     }
@@ -262,6 +269,7 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       try {
         if (authMode === "register") {
           if (password.length < 6 || password.length > 44) throw new Error("Password must be 6–44 characters.");
+          if (!$("termsAccepted").checked) throw new Error("Please review and accept the Terms and Community Guidelines.");
           const cleanedUsername = $("username").value.trim();
           if (!cleanedUsername) throw new Error("Username is required.");
           const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { display_name: $("displayName").value.trim(), username: cleanedUsername, bio: $("bio").value.trim() } } });
