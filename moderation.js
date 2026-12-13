@@ -26,11 +26,11 @@
     resolutionReason.placeholder = "Reason for the moderation action (required)";
     const warning = document.createElement("textarea");
     warning.maxLength = 2000;
-    warning.placeholder = "Message included in the uploader’s warning email";
+    warning.placeholder = "Message shown in the uploader’s Grational notifications";
     const actions = document.createElement("div");
     actions.className = "actions";
     const controls = [
-      ["Send warning email", "warn", false],
+      ["Send in-site warning", "warn", false],
       ["Force re-login", "kick", true],
       ["Remove video", "remove_video", true],
       ["Dismiss report", "dismiss", false]
@@ -68,7 +68,7 @@
           button.disabled = false;
           return;
         }
-        governance.status(action === "warn" ? "Warning email sent and report resolved." : "Moderation action recorded and report resolved.");
+        governance.status(action === "warn" ? "In-site warning notification created and report resolved." : "Moderation action recorded and report resolved.");
         await loadReports();
       });
       actions.appendChild(button);

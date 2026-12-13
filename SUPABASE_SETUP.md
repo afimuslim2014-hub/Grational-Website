@@ -14,17 +14,11 @@ The site stays in local-only mode until a Supabase project is configured. The br
    npx supabase db push
    ```
 
-   The link command asks for the database password you set when creating the project. Enter it in your terminal; never send it in chat. `db push` applies the migration file directly, avoiding a large copy/paste into the dashboard. The migration creates the schema, policies, and public `videos` storage bucket.
+   The link command asks for the database password you set when creating the project. Enter it in your terminal; never send it in chat. `db push` applies pending migrations directly, avoiding a large copy/paste into the dashboard. The migrations create the schema, policies, in-site notifications, and public `videos` storage bucket.
 4. Deploy the moderation function:
 
    ```sh
    npx supabase functions deploy moderation-action
-   ```
-
-5. To deliver moderation warning emails, configure a verified sending domain in Resend, then set the function secrets:
-
-   ```sh
-   npx supabase secrets set RESEND_API_KEY=YOUR_RESEND_API_KEY MODERATION_FROM_EMAIL=moderation@example.com
    ```
 
 ## 2. Enable scheduled elections
@@ -42,7 +36,7 @@ The site counts active signed-in accounts with a heartbeat in the last 45 second
 
 - Set the production site URL and allowed redirect URLs in Supabase Auth.
 - Test account confirmation, login, public upload/playback, reporting, election voting, staff edits, and moderator actions with separate accounts.
-- Test warning delivery after Resend is configured. Without it, warning actions are rejected instead of silently recorded as sent.
+- Test that a moderator warning appears in the uploader’s in-site Notifications page.
 - If an action is interrupted, its report may remain `processing`; staff should check the moderation action log before returning it to `in_review`.
 - Review the Terms and Community Guidelines for the actual service and applicable local law before launch.
 

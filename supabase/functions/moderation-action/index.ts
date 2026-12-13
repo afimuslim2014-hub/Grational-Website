@@ -96,18 +96,6 @@ Deno.serve(async (request) => {
     .maybeSingle();
   if (videoError || !video) return respond({ error: "Reported video not found." }, 404);
 
-  let resendKey: string | undefined;
-  let from: string | undefined;
-  let targetEmail: string | undefined;
-  if (input.action === "warn") {
-    resendKey = Deno.env.get("RESEND_API_KEY");
-    from = Deno.env.get("MODERATION_FROM_EMAIL");
-    if (!resendKey || !from) return respond({ error: "Warning email delivery is not configured." }, 503);
-    const { data: target, error: targetError } = await admin.auth.admin.getUserById(video.owner_id);
-    if (targetError || !target.user?.email) return respond({ error: "Could not find the uploader’s email address." }, 404);
-    targetEmail = target.user.email;
-  }
-
   const { data: claimedReport, error: claimError } = await admin
     .from("video_reports")
     .update({
@@ -121,54 +109,6 @@ Deno.serve(async (request) => {
     .maybeSingle();
   if (claimError) return respond({ error: "Could not reserve this report for review." }, 500);
   if (!claimedReport) return respond({ error: "Another moderator is already handling this report." }, 409);
-
-  let emailStatus: "not_applicable" | "sent" | "failed" | "unknown" = "not_applicable";
-  if (input.action === "warn") {
-    if (!resendKey || !from || !targetEmail) {
-      return respond({ error: "Warning email configuration is incomplete." }, 503);
-    }
-    let delivery: "sent" | "failed" | "unknown";
-    try {
-      const emailResponse = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from,
-          to: [targetEmail],
-          subject: "A Grational moderator sent you a warning",
-          text: `A moderator reviewed a report about “${video.title}”.\n\nReason: ${reason}\n\nMessage: ${message}\n\nThis warning was sent by Grational’s moderation team.`
-        })
-      });
-      delivery = emailResponse.ok ? "sent" : "failed";
-    } catch {
-      delivery = "unknown";
-    }
-    if (delivery !== "sent") {
-      emailStatus = delivery;
-      const { error: auditError } = await admin.from("moderation_actions").insert({
-        report_id: report.id,
-        video_id: video.id,
-        actor_id: actor.id,
-        target_user_id: video.owner_id,
-        action: "warn",
-        reason,
-        message,
-        email_status: emailStatus
-      });
-      if (auditError) return respond({ error: "Warning delivery was not confirmed, and its audit record could not be saved." }, 500);
-      if (delivery === "failed") {
-        const { error: releaseError } = await admin.from("video_reports")
-          .update({ status: "in_review", reviewed_by: null, reviewed_at: null })
-          .eq("id", report.id)
-          .eq("status", "processing")
-          .eq("reviewed_by", actor.id);
-        if (releaseError) return respond({ error: "Warning delivery failed, but the report could not be returned to the review queue." }, 500);
-        return respond({ error: "The warning email was rejected; the report remains open for review." }, 502);
-      }
-      return respond({ error: "Email delivery could not be confirmed; the report is held in processing to prevent a duplicate warning." }, 502);
-    }
-    emailStatus = "sent";
-  }
 
   if (input.action === "kick") {
     const { error } = await admin.from("user_security").upsert({
@@ -198,8 +138,7 @@ Deno.serve(async (request) => {
     target_user_id: video.owner_id,
     action: input.action,
     reason,
-    message,
-    email_status: emailStatus
+    message
   });
   if (actionError) return respond({ error: "The action was applied, but its audit record could not be saved; the report remains in processing." }, 500);
 
