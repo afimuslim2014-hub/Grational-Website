@@ -23,7 +23,17 @@
     .badge.planned { color:#785117; background:#fff4df; }
     .tip { padding:14px 16px; border-left:4px solid var(--blue); border-radius:10px; background:#edf4ff; }
     .compat { color:#29445f!important; font-size:.82rem!important; }
+    .demo { display:grid; grid-template-columns: minmax(0, .9fr) minmax(300px, 1.1fr); gap:18px; align-items:center; margin:20px 0; padding:20px; border:1px solid var(--line); border-radius:16px; background:#fff; }
+    .demo h2 { margin:0 0 8px; }
+    .demo p { color:#536780; }
+    .code-block { padding:14px 16px; border-radius:10px; color:#e7f1ff; background:#112d60; font:700 1rem/1.7 ui-monospace,SFMono-Regular,Consolas,monospace; white-space:pre-wrap; }
+    .demo button { margin:4px 6px 4px 0; padding:10px 14px; border:0; border-radius:9px; color:#fff; background:var(--blue); font:inherit; font-weight:800; cursor:pointer; }
+    .demo button:disabled { opacity:.55; cursor:wait; }
+    .demo canvas, .demo video { display:block; width:100%; aspect-ratio:16/9; border-radius:12px; background:#10213f; }
+    .demo [hidden] { display:none; }
+    .demo-status { min-height:1.6em; margin-bottom:0; }
     footer { margin-top:32px; border-top:1px solid var(--line); padding-top:16px; color:var(--muted); }
+    @media (max-width:720px) { .demo { grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
@@ -39,6 +49,25 @@
       but preview currently executes only the blocks marked “Works in preview”;
       the others are interface placeholders and do not yet apply video effects.
     </p>
+    <section class="demo" aria-labelledby="sampleTitle">
+      <div>
+        <h2 id="sampleTitle">Ready-made video: best block trick</h2>
+        <p>Make a short original sample clip right here, then save it to your Grational library. No file upload or code copy-paste needed.</p>
+        <pre class="code-block"><code>Video clip
+  → Text
+  → Filter
+  → Export</code></pre>
+        <p><strong>The trick:</strong> add a title before the Filter, then Export once at the end. You get a finished video without repeating the same work on every clip.</p>
+        <button id="makeSampleVideo" type="button">Make the sample video</button>
+        <button id="saveSampleVideo" type="button" disabled>Save to my library</button>
+        <a id="downloadSampleVideo" hidden download="grational-best-block-trick.webm">Download sample</a>
+        <p id="sampleStatus" class="demo-status" role="status">Ready when you are.</p>
+      </div>
+      <div>
+        <canvas id="sampleCanvas" width="960" height="540" aria-label="Preview of the sample video"></canvas>
+        <video id="samplePreview" controls playsinline hidden aria-label="Ready-made block trick tutorial video"></video>
+      </div>
+    </section>
     <div class="tip"><strong>Suggested starter chain:</strong> Video clip → Wait → VCA. Add If for a simple branch, or Loop to replay the next video clip.</div>
     <input id="search" class="search" type="search" placeholder="Search blocks, compatibility, or suggestions">
     <section>
@@ -54,6 +83,10 @@
       <a href="./rule.html">Grational Terms and Community Guidelines</a>
     </footer>
   </main>
+  <script src="./supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./db.js"></script>
+  <script src="./app.js"></script>
   <script src="./tutorial.js"></script>
 </body>
 </html>

@@ -34,6 +34,211 @@
 
   const $ = (id) => document.getElementById(id);
   const cards = [];
+  const sampleCanvas = $("sampleCanvas");
+  const sampleVideo = $("samplePreview");
+  const makeSampleVideo = $("makeSampleVideo");
+  const saveSampleVideo = $("saveSampleVideo");
+  const downloadSampleVideo = $("downloadSampleVideo");
+  const sampleStatus = $("sampleStatus");
+  let sampleBlob = null;
+  let sampleUrl = "";
+
+  function drawSampleFrame(progress) {
+    const context = sampleCanvas.getContext("2d");
+    const { width, height } = sampleCanvas;
+    const background = context.createLinearGradient(0, 0, width, height);
+    background.addColorStop(0, "#10213f");
+    background.addColorStop(1, "#3268dc");
+    context.fillStyle = background;
+    context.fillRect(0, 0, width, height);
+
+    context.fillStyle = "rgba(255,255,255,.08)";
+    context.beginPath();
+    context.arc(width * .86, height * .18, 110 + progress * 35, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#d6e5ff";
+    context.font = "700 23px system-ui, sans-serif";
+    context.fillText("GRATIONAL · QUICK TUTORIAL", 58, 76);
+    context.fillStyle = "#fff";
+    context.font = "800 42px system-ui, sans-serif";
+    context.fillText("The best block trick", 58, 136);
+    context.fillStyle = "#d6e5ff";
+    context.font = "22px system-ui, sans-serif";
+    context.fillText("One clip. A title. A filter. One clean export.", 58, 174);
+
+    const labels = ["Video clip", "Text", "Filter", "Export"];
+    const startX = 56;
+    const boxY = 250;
+    const boxWidth = 180;
+    const gap = 48;
+    const activeStep = Math.min(labels.length - 1, Math.floor(progress * labels.length));
+    labels.forEach((label, index) => {
+      const x = startX + index * (boxWidth + gap);
+      if (index < labels.length - 1) {
+        context.fillStyle = "#a9c5ff";
+        context.fillRect(x + boxWidth + 8, boxY + 43, gap - 16, 5);
+        context.beginPath();
+        context.moveTo(x + boxWidth + gap - 8, boxY + 36);
+        context.lineTo(x + boxWidth + gap, boxY + 45);
+        context.lineTo(x + boxWidth + gap - 8, boxY + 54);
+        context.fill();
+      }
+      context.fillStyle = index === activeStep ? "#fff" : "rgba(255,255,255,.17)";
+      context.fillRect(x, boxY, boxWidth, 92);
+      context.fillStyle = index === activeStep ? "#214cc2" : "#fff";
+      context.font = "800 19px system-ui, sans-serif";
+      context.textAlign = "center";
+      context.fillText(label, x + boxWidth / 2, boxY + 54);
+    });
+    context.textAlign = "left";
+    context.fillStyle = "#fff";
+    context.font = "700 20px system-ui, sans-serif";
+    const tips = [
+      "Start with any video clip.",
+      "Add your title before the effects.",
+      "Use one filter to set the mood.",
+      "Export once at the end."
+    ];
+    context.fillText(tips[activeStep], 58, 430);
+    context.fillStyle = "rgba(255,255,255,.35)";
+    context.fillRect(58, 470, width - 116, 8);
+    context.fillStyle = "#fff";
+    context.fillRect(58, 470, (width - 116) * progress, 8);
+  }
+
+  function setSampleStatus(message, link) {
+    sampleStatus.replaceChildren(document.createTextNode(message));
+    if (link) {
+      const anchor = document.createElement("a");
+      anchor.href = link.href;
+      anchor.textContent = link.label;
+      if (link.newTab) {
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
+      }
+      sampleStatus.append(" ", anchor);
+    }
+  }
+
+  async function createSampleVideo() {
+    makeSampleVideo.disabled = true;
+    saveSampleVideo.disabled = true;
+    downloadSampleVideo.hidden = true;
+    setSampleStatus("Making your sample video…");
+    sampleCanvas.hidden = false;
+    sampleVideo.hidden = true;
+    sampleVideo.removeAttribute("src");
+    sampleVideo.load();
+    if (sampleUrl) URL.revokeObjectURL(sampleUrl);
+    sampleBlob = null;
+
+    let stream;
+    let recorder;
+    try {
+      if (!window.MediaRecorder || !sampleCanvas.captureStream) {
+        throw new Error("Video recording is not supported in this browser.");
+      }
+      stream = sampleCanvas.captureStream(30);
+      const supportedTypes = [
+        "video/webm;codecs=vp9",
+        "video/webm;codecs=vp8",
+        "video/webm",
+        "video/mp4"
+      ];
+      const mimeType = typeof MediaRecorder.isTypeSupported === "function"
+        ? supportedTypes.find((type) => MediaRecorder.isTypeSupported(type))
+        : "";
+      recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+      const chunks = [];
+      const recorded = new Promise((resolve, reject) => {
+        recorder.addEventListener("dataavailable", (event) => {
+          if (event.data.size) chunks.push(event.data);
+        });
+        recorder.addEventListener("error", (event) => reject(event.error || new Error("The browser could not record the sample.")));
+        recorder.addEventListener("stop", () => resolve(new Blob(chunks, { type: recorder.mimeType || "video/webm" })));
+      });
+
+      recorder.start(250);
+      const duration = 8000;
+      const startedAt = performance.now();
+      const rendered = new Promise((resolve, reject) => {
+        function frame(now) {
+          try {
+            const progress = Math.min(1, (now - startedAt) / duration);
+            drawSampleFrame(progress);
+            if (progress === 1) {
+              if (recorder.state === "recording") recorder.stop();
+              resolve();
+            } else {
+              requestAnimationFrame(frame);
+            }
+          } catch (error) {
+            if (recorder.state === "recording") recorder.stop();
+            reject(error);
+          }
+        }
+        requestAnimationFrame(frame);
+      });
+      [sampleBlob] = await Promise.all([recorded, rendered]);
+      if (!sampleBlob.size) throw new Error("The browser created an empty video. Try again.");
+      sampleUrl = URL.createObjectURL(sampleBlob);
+      sampleVideo.src = sampleUrl;
+      sampleVideo.hidden = false;
+      sampleCanvas.hidden = true;
+      downloadSampleVideo.href = sampleUrl;
+      downloadSampleVideo.download = `grational-best-block-trick.${sampleBlob.type.includes("mp4") ? "mp4" : "webm"}`;
+      downloadSampleVideo.hidden = false;
+      saveSampleVideo.disabled = false;
+      setSampleStatus("Your ready-made video is ready to play.");
+    } catch (error) {
+      if (recorder?.state === "recording") recorder.stop();
+      setSampleStatus(error.message || "Could not make the sample video.");
+      sampleCanvas.hidden = false;
+    } finally {
+      stream?.getTracks().forEach((track) => track.stop());
+      makeSampleVideo.disabled = false;
+    }
+  }
+
+  async function saveSampleToLibrary() {
+    saveSampleVideo.disabled = true;
+    try {
+      if (window.GrationalAdmissionReady && !(await window.GrationalAdmissionReady)) {
+        saveSampleVideo.disabled = false;
+        return;
+      }
+      const account = await GrationalDB.getSession();
+      if (!account) {
+        setSampleStatus("Sign in to save this video to your library.", {
+          href: "./index.html#account",
+          label: "Sign in",
+          newTab: true
+        });
+        saveSampleVideo.disabled = false;
+        return;
+      }
+      if (window.GrationalCheckAdmission && !(await window.GrationalCheckAdmission(account))) {
+        saveSampleVideo.disabled = false;
+        return;
+      }
+      await GrationalDB.addVideo({
+        owner_id: account.id || account.user?.id,
+        title: "Best Block Trick: Text + Filter + Export",
+        uploader_name: account.username || account.display_name || account.email || "Grational user",
+        mime_type: sampleBlob.type || "video/webm",
+        blob: sampleBlob
+      });
+      setSampleStatus("Saved to your Grational library.", {
+        href: "./index.html#videos",
+        label: "Watch it"
+      });
+    } catch (error) {
+      setSampleStatus(error.message || "Could not save this video.");
+      saveSampleVideo.disabled = false;
+    }
+  }
 
   function render() {
     const query = $("search").value.trim().toLowerCase();
@@ -68,4 +273,7 @@
   addCards("standardList", standardBlocks);
   addCards("specialList", specialBlocks, true);
   $("search").addEventListener("input", render);
+  makeSampleVideo.addEventListener("click", createSampleVideo);
+  saveSampleVideo.addEventListener("click", saveSampleToLibrary);
+  drawSampleFrame(0);
 })();

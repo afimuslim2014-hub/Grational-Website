@@ -75,10 +75,7 @@
         <a href="./editor.html">Editor</a>
         <a href="./animate.html">Animate</a>
         <a href="./upload-guide.html">Upload guide</a>
-        <a href="./elections.html">Elections</a>
-        <a href="./notifications.html">Notifications</a>
-        <a href="./moderation.html">Moderation</a>
-        <a href="./staff.html">Database</a>
+        <a href="./tutorial.html">Block tutorial</a>
         <a href="./rule.html">Rules</a>
       </nav>
       <button id="signOut" class="btn secondary" hidden>Sign out</button>
@@ -113,10 +110,6 @@
               <label>Display name<input id="displayName" autocomplete="name" /></label>
               <label>Username<input id="username" autocomplete="username" /></label>
               <label>Bio<textarea id="bio" placeholder="Tell people about yourself"></textarea></label>
-              <label id="bootstrapOwnerOption" hidden style="display:flex;align-items:flex-start;gap:9px">
-                <input id="claimBootstrapOwner" type="checkbox" style="width:auto;margin-top:4px">
-                <span>Optional: claim the initial setup Owner role. Not recommended. You can claim it before email verification, but must verify before signing in to use it. It can only start the first elections; it does not grant moderation or database powers and remains until recalled by staff.</span>
-              </label>
             </div>
             <label>Email<input id="email" type="email" autocomplete="email" required /></label>
             <label>Password<input id="password" type="password" minlength="6" maxlength="44" autocomplete="new-password" required /></label>
@@ -185,7 +178,6 @@ const supabase = window.supabase.createClient();
       $("registerFields").hidden = mode !== "register";
       $("termsWrap").hidden = mode !== "register";
       $("termsAccepted").required = mode === "register";
-      $("bootstrapOwnerOption").hidden = mode !== "register" || $("bootstrapOwnerOption").dataset.available !== "true";
       $("authSubmit").textContent = mode === "register" ? "Create account" : "Login";
       $("password").autocomplete = mode === "register" ? "new-password" : "current-password";
     }
@@ -263,24 +255,6 @@ const supabase = window.supabase.createClient();
         const uploader = document.createElement("small");
         uploader.textContent = "Uploaded by " + (video.uploader_name || "Grational user");
         info.append(h3, uploader);
-        if (window.GrationalCloudMode && session) {
-          const report = document.createElement("button");
-          report.type = "button";
-          report.className = "btn secondary";
-          report.textContent = "Report video";
-          report.addEventListener("click", async () => {
-            const reason = window.prompt("Why are you reporting this video? Include enough detail for a moderator.");
-            if (!reason) return;
-            const { error: reportError } = await supabase.from("video_reports").insert({
-              video_id: video.id,
-              reporter_id: session.user.id,
-              reason: reason.trim()
-            });
-            if (reportError) showMessage(reportError.message, "error");
-            else showMessage("Report sent to Grational moderators.", "success");
-          });
-          info.appendChild(report);
-        }
         card.append(elVideo, info);
         list.appendChild(card);
       });
@@ -300,10 +274,10 @@ const supabase = window.supabase.createClient();
       $("profileLink").textContent = window.GrationalCloudMode ? "View my Grational profile" : "View my local profile";
       $("importLocalData").hidden = !signedIn || !window.GrationalCloudMode;
       $("accountNotice").textContent = window.GrationalCloudMode
-        ? "Accounts use shared Grational sign-in. Verify your email before voting or running for office."
+        ? "Accounts use shared Grational sign-in. Verify your email to upload and save shared projects."
         : "Accounts are stored in this browser and do not sync to other devices.";
       $("heroLead").textContent = window.GrationalCloudMode
-        ? "Upload videos to Grational, build animations, connect editing blocks, and take part in community elections."
+        ? "Upload videos to Grational, build animations, and connect editing blocks with your shared account."
         : "Upload videos to this browser, build animations, and connect editing blocks. Online public hosting is not enabled yet.";
       $("stepFour").lastChild.textContent = window.GrationalCloudMode
         ? " Upload it to your shared Grational library"
@@ -339,8 +313,7 @@ const supabase = window.supabase.createClient();
           const { data, error } = await supabase.auth.signUp({ email, password, options: { data: {
             display_name: $("displayName").value.trim(),
             username: cleanedUsername,
-            bio: $("bio").value.trim(),
-            claim_bootstrap_owner: $("claimBootstrapOwner").checked
+            bio: $("bio").value.trim()
           } } });
           if (error) throw error;
           if (data.session) {
@@ -494,12 +467,6 @@ const supabase = window.supabase.createClient();
       if (session) await ensureProfile();
       updateAuthUI();
       await loadVideos();
-      if (window.GrationalCloudMode) {
-        const { data: ownerAvailable, error: ownerError } = await supabase.rpc("bootstrap_owner_available");
-        if (ownerError) throw ownerError;
-        $("bootstrapOwnerOption").dataset.available = String(ownerAvailable);
-        $("bootstrapOwnerOption").hidden = !ownerAvailable || authMode !== "register";
-      }
       supabase.auth.onAuthStateChange(async (_event, newSession) => {
         session = newSession;
         try {

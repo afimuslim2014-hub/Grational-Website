@@ -74,9 +74,9 @@
         return false;
       }
       if (admission !== "admitted") {
-        window.GrationalForceMessage = "A moderator required this account to sign in again.";
+        showCapacityMessage("This account session could not be verified. Please sign in again.");
         const { error: signOutError } = await client.auth.signOut({ scope: "local" });
-        if (signOutError) console.error("Could not clear the forced sign-out session.", signOutError);
+        if (signOutError) console.error("Could not clear the unverified session.", signOutError);
         return false;
       }
       clearCapacityMessage();
@@ -100,19 +100,8 @@
         return;
       }
       void window.GrationalCheckAdmission(session);
-      sessionCheckTimer = window.setInterval(async () => {
-        const admitted = await window.GrationalCheckAdmission(session);
-        if (!admitted) return;
-        const { data: valid, error } = await client.rpc("current_session_is_valid");
-        if (error) {
-          console.error("Could not verify the current account session.", error);
-          return;
-        }
-        if (valid) return;
-        window.GrationalForceMessage = "A moderator required this account to sign in again.";
-        window.clearInterval(sessionCheckTimer);
-        const { error: signOutError } = await client.auth.signOut({ scope: "local" });
-        if (signOutError) console.error("Could not clear the forced sign-out session.", signOutError);
+      sessionCheckTimer = window.setInterval(() => {
+        void window.GrationalCheckAdmission(session);
       }, 15000);
     });
     return;
